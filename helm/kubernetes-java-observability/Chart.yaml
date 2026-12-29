@@ -1,0 +1,8 @@
+apiVersion: v2
+name: kubernetes-java-observability
+description: Spring Boot observability demo - Micrometer/Prometheus metrics, OpenTelemetry traces, JSON logs
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
+maintainers:
+  - name: Suhash Vadde

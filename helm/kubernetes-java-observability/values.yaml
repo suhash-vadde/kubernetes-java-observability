@@ -1,0 +1,43 @@
+replicaCount: 2
+nameOverride: ""
+fullnameOverride: ""
+
+image:
+  repository: kubernetes-java-observability
+  tag: "0.1.0"
+  pullPolicy: IfNotPresent
+
+serviceAccount:
+  create: true
+  name: ""
+
+service:
+  type: ClusterIP
+  port: 80
+
+config:
+  environment: kubernetes
+  otlpTracesEndpoint: "http://tempo.monitoring.svc.cluster.local:4318/v1/traces"
+  tracingSamplingProbability: "0.1"
+  demoEndpointsEnabled: "false"
+  simulatedLatencyMs: "15"
+  inventoryHealthy: "true"
+
+resources:
+  requests: {cpu: 250m, memory: 512Mi}
+  limits: {cpu: "1", memory: 1Gi}
+
+autoscaling:
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 6
+  targetCPUUtilizationPercentage: 70
+  targetMemoryUtilizationPercentage: 80
+
+serviceMonitor:
+  enabled: false
+
+podAnnotations:
+  prometheus.io/scrape: "true"
+  prometheus.io/port: "8080"
+  prometheus.io/path: /actuator/prometheus
