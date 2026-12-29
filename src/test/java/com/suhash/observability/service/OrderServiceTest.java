@@ -37,7 +37,7 @@ class OrderServiceTest {
         assertThat(response.status()).isEqualTo("ACCEPTED");
         assertThat(meterRegistry.counter("orders.created", "status", "accepted").count()).isEqualTo(1.0);
         assertThat(meterRegistry.summary("orders.value").count()).isEqualTo(1);
-        assertThat(meterRegistry.gauge("orders.inflight").value()).isZero();
+        assertThat(meterRegistry.get("orders.inflight").gauge().value()).isZero();
     }
 
     @Test
