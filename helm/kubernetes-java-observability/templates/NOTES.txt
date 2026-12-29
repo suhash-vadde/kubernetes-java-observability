@@ -1,0 +1,12 @@
+{{ .Chart.Name }} deployed.
+
+Check rollout:
+  kubectl rollout status deployment/{{ include "kubernetes-java-observability.fullname" . }}
+
+Port-forward and smoke test:
+  kubectl port-forward svc/{{ include "kubernetes-java-observability.fullname" . }} 8080:80
+  curl localhost:8080/actuator/health
+  curl localhost:8080/actuator/prometheus | head
+
+Traces are exported to: {{ .Values.config.otlpTracesEndpoint }}
+Make sure Tempo / an OTel Collector is reachable there, or traces will be dropped.

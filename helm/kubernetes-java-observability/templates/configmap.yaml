@@ -1,0 +1,13 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "kubernetes-java-observability.fullname" . }}-config
+  labels:
+    {{- include "kubernetes-java-observability.labels" . | nindent 4 }}
+data:
+  APP_ENVIRONMENT: {{ .Values.config.environment | quote }}
+  OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: {{ .Values.config.otlpTracesEndpoint | quote }}
+  TRACING_SAMPLING_PROBABILITY: {{ .Values.config.tracingSamplingProbability | quote }}
+  DEMO_ENDPOINTS_ENABLED: {{ .Values.config.demoEndpointsEnabled | quote }}
+  SIMULATED_LATENCY_MS: {{ .Values.config.simulatedLatencyMs | quote }}
+  INVENTORY_HEALTHY: {{ .Values.config.inventoryHealthy | quote }}
