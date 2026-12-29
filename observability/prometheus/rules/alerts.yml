@@ -1,0 +1,84 @@
+# Example alert rules. Thresholds are starting points for a demo, not universal
+# truths: tune from your own traffic and error budget (docs/slo.md, docs/runbook.md).
+groups:
+  - name: service-alerts
+    rules:
+      - alert: AppDown
+        expr: up{job="kubernetes-java-observability"} == 0
+        for: 1m
+        labels: {severity: page, team: platform}
+        annotations:
+          summary: "kubernetes-java-observability scrape target is down"
+          runbook: "docs/runbook.md#appdown"
+
+      # Multi-window burn-rate alerts (Google SRE workbook style).
+      # Fast burn: 14.4x budget over 1h+5m pages; slow burn tickets.
+      - alert: ErrorBudgetFastBurn
+        expr: |
+          slo:http_error_ratio:rate1h > (14.4 * 0.001)
+          and slo:http_error_ratio:rate5m > (14.4 * 0.001)
+        for: 2m
+        labels: {severity: page, team: platform}
+        annotations:
+          summary: "Burning 30d error budget at 14.4x (99.9% SLO) - page"
+          runbook: "docs/runbook.md#error-budget-burn"
+
+      - alert: ErrorBudgetSlowBurn
+        expr: |
+          slo:http_error_ratio:rate6h > (6 * 0.001)
+          and slo:http_error_ratio:rate3d > (6 * 0.001)
+        for: 15m
+        labels: {severity: ticket, team: platform}
+        annotations:
+          summary: "Burning 30d error budget at 6x (99.9% SLO) - ticket"
+          runbook: "docs/runbook.md#error-budget-burn"
+
+      - alert: HighLatencyP95
+        expr: slo:http_latency_p95:rate5m > 0.3
+        for: 10m
+        labels: {severity: ticket, team: platform}
+        annotations:
+          summary: "p95 latency above 300ms for 10m"
+          runbook: "docs/runbook.md#high-latency"
+
+      - alert: JvmHeapNearLimit
+        expr: |
+          sum(jvm_memory_used_bytes{job="kubernetes-java-observability",area="heap"})
+          /
+          clamp_min(sum(jvm_memory_max_bytes{job="kubernetes-java-observability",area="heap"}), 1)
+          > 0.85
+        for: 10m
+        labels: {severity: ticket, team: platform}
+        annotations:
+          summary: "JVM heap above 85% of max for 10m - check GC/leak before raising limits"
+          runbook: "docs/runbook.md#jvm-heap"
+
+      - alert: OrdersRejectedSpike
+        expr: |
+          sum(rate(orders_created_total{job="kubernetes-java-observability",status="rejected_out_of_stock"}[5m]))
+          >
+          sum(rate(orders_created_total{job="kubernetes-java-observability",status="accepted"}[5m]))
+        for: 10m
+        labels: {severity: ticket, team: business}
+        annotations:
+          summary: "More orders rejected (out of stock) than accepted for 10m - business signal, not infra"
+
+  # Requires kube-state-metrics in a real cluster; inert in docker-compose.
+  - name: kubernetes-examples
+    rules:
+      - alert: PodCrashLooping
+        expr: |
+          increase(kube_pod_container_status_restarts_total{namespace="observability-demo"}[15m]) > 3
+        for: 5m
+        labels: {severity: page, team: platform}
+        annotations:
+          summary: "Pod {{ $labels.pod }} restarting repeatedly - check probes/OOMKilled first"
+      - alert: HpaAtMaxReplicas
+        expr: |
+          kube_horizontalpodautoscaler_status_current_replicas{namespace="observability-demo"}
+          >=
+          kube_horizontalpodautoscaler_spec_max_replicas{namespace="observability-demo"}
+        for: 15m
+        labels: {severity: ticket, team: platform}
+        annotations:
+          summary: "HPA pinned at max replicas - capacity or efficiency problem"
