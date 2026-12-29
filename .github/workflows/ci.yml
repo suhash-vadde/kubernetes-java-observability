@@ -1,0 +1,47 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - name: Test
+        run: mvn -B verify
+      - name: Docker build
+        run: docker build -t kubernetes-java-observability:ci .
+
+  validate-observability:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate Prometheus config and rules (promtool)
+        run: |
+          docker run --rm --entrypoint promtool \
+            -v "$PWD/observability/prometheus:/etc/prometheus:ro" \
+            prom/prometheus:v2.55.1 check config /etc/prometheus/prometheus.yml
+          docker run --rm --entrypoint promtool \
+            -v "$PWD/observability/prometheus/rules:/rules:ro" \
+            prom/prometheus:v2.55.1 check rules /rules/alerts.yml /rules/slo-recording-rules.yml
+      - name: Validate Grafana dashboard JSON
+        run: python3 -m json.tool observability/grafana/dashboards/service-overview.json > /dev/null
+      - uses: azure/setup-helm@v4
+      - name: Helm lint and template
+        run: |
+          helm lint helm/kubernetes-java-observability
+          helm template demo helm/kubernetes-java-observability > /dev/null
+          helm template demo helm/kubernetes-java-observability \
+            --set serviceMonitor.enabled=true > /dev/null
+      - name: Kustomize build
+        run: kubectl kustomize k8s > /dev/null
