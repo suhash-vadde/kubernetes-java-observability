@@ -1,0 +1,70 @@
+spring:
+  application:
+    name: kubernetes-java-observability
+  lifecycle:
+    # Graceful shutdown: stop accepting, finish in-flight requests (pairs with
+    # terminationGracePeriodSeconds + preStop in the k8s Deployment).
+    timeout-per-shutdown-phase: 20s
+
+server:
+  port: 8080
+  shutdown: graceful
+
+app:
+  environment: ${APP_ENVIRONMENT:local}
+  simulated-latency-ms: ${SIMULATED_LATENCY_MS:15}
+  inventory:
+    base-url: ${INVENTORY_BASE_URL:http://localhost:8080}
+  dependency:
+    inventory-healthy: ${INVENTORY_HEALTHY:true}
+  demo:
+    endpoints-enabled: ${DEMO_ENDPOINTS_ENABLED:false}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        # Demo exposes prometheus/metrics openly. In production: restrict by
+        # network policy / separate management port, never expose env/heapdump.
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true            # /actuator/health/liveness and /readiness
+      show-details: always       # demo only; use when-authorized in production
+      group:
+        liveness:
+          include: livenessState
+        readiness:
+          include: readinessState,inventory
+    info:
+      env:
+        enabled: true
+  metrics:
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true   # histogram buckets -> p50/p95/p99 in PromQL
+        orders.place: true
+        inventory.check: true
+      slo:
+        http.server.requests: 50ms,100ms,200ms,300ms,500ms,1s
+  tracing:
+    enabled: true
+    sampling:
+      # 1.0 locally so every demo request is traceable. Production: head-sample
+      # (e.g. 0.05-0.1) plus tail-based sampling in the collector for errors.
+      probability: ${TRACING_SAMPLING_PROBABILITY:1.0}
+  otlp:
+    tracing:
+      endpoint: ${OTEL_EXPORTER_OTLP_TRACES_ENDPOINT:http://localhost:4318/v1/traces}
+      compression: gzip
+
+info:
+  app:
+    name: ${spring.application.name}
+    environment: ${app.environment}
+    description: "Observability demo - metrics, traces, JSON logs"
+
+logging:
+  level:
+    com.suhash.observability: INFO
