@@ -1,0 +1,17 @@
+# Optional: only if Prometheus Operator is installed (requires its CRDs).
+# Not included in kustomization.yaml by default for that reason.
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: kubernetes-java-observability
+  namespace: observability-demo
+  labels:
+    app.kubernetes.io/name: kubernetes-java-observability
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: kubernetes-java-observability
+  endpoints:
+    - port: http
+      path: /actuator/prometheus
+      interval: 15s

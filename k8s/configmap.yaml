@@ -1,0 +1,16 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: kubernetes-java-observability-config
+  namespace: observability-demo
+  labels:
+    app.kubernetes.io/name: kubernetes-java-observability
+data:
+  APP_ENVIRONMENT: "kubernetes"
+  # Point at your OTel Collector / Tempo service. A collector in between is the
+  # production pattern: batching, tail sampling, routing, vendor neutrality.
+  OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: "http://tempo.monitoring.svc.cluster.local:4318/v1/traces"
+  TRACING_SAMPLING_PROBABILITY: "0.1"
+  DEMO_ENDPOINTS_ENABLED: "false"
+  SIMULATED_LATENCY_MS: "15"
+  INVENTORY_HEALTHY: "true"
