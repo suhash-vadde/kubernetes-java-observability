@@ -7,6 +7,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.actuator.metrics.AutoConfigureMetrics;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.web.servlet.MockMvc;
@@ -14,6 +15,9 @@ import org.springframework.test.web.servlet.MockMvc;
 /** Verifies the observability surface itself: probes and Prometheus scrape output. */
 @SpringBootTest
 @AutoConfigureMockMvc
+// @SpringBootTest does not auto-configure meter registries (except in-memory),
+// so without this the Prometheus registry and /actuator/prometheus do not exist.
+@AutoConfigureMetrics
 class ObservabilityEndpointsTest {
 
     @Autowired MockMvc mockMvc;
