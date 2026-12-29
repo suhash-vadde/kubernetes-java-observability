@@ -1,0 +1,26 @@
+### Create order (accepted)
+POST http://localhost:8080/api/orders
+Content-Type: application/json
+
+{"customerId": "cust-1", "sku": "SKU-1", "quantity": 2, "amount": 49.99}
+
+### Create order (out of stock -> 409 + rejected metric)
+POST http://localhost:8080/api/orders
+Content-Type: application/json
+
+{"customerId": "cust-1", "sku": "OUT-OF-STOCK", "quantity": 1, "amount": 9.99}
+
+### Product / inventory check
+GET http://localhost:8080/api/products/SKU-1
+
+### Demo latency / error (docker-compose only)
+GET http://localhost:8080/api/demo/latency?ms=600
+
+###
+GET http://localhost:8080/api/demo/error
+
+### Actuator
+GET http://localhost:8080/actuator/health/readiness
+
+###
+GET http://localhost:8080/actuator/prometheus
